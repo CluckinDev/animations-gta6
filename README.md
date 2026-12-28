@@ -19,7 +19,7 @@ Move to stop. The back button goes back one level, then closes the list.
 ## Requirements
 
 - GTA VI **1.0.2.1**. Other versions are not supported.
-- [VISE](https://github.com/letilav0/VISE). Developed with 0.9.5.
+- [VISE](https://github.com/letilav0/VISE). Developed with a lightly modified 0.9.5, and not tested yet with the standard version.
 - Linux with **PengVIn**. For Windows, see below.
 
 ## Install
