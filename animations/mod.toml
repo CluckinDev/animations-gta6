@@ -1,0 +1,8 @@
+name = "Animations"
+version = "1.0.3"
+author = "Daimnik"
+description = "A list of poses and activities, sorted by category."
+library = "libanimations.so"
+requires = ["vise"]
+enabled = true
+abi = "1.0"
