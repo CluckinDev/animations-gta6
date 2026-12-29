@@ -23,7 +23,6 @@ Duo.POSES = {
         jason = { dico = JASON .. "rock@relationship@with_lucia@hold_var_a", entree = "0_intro_action_a", boucle = "loop_a" },
         lucia = { dico = LUCIA .. "hiphop@relationship_hold@with_jason@style_a", entree = "0_intro_action", boucle = "0_loop_lf" },
     } },
-    { nom = "Lie face to face", droite = -0.8, devant = 0, face = false, code = 0x6F797360, code_autre = 0x26BCB2F2 },
 } :: { Pose }
 
 local AUCUN = string.rep("\0", 16)

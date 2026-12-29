@@ -266,6 +266,11 @@ if type(vise.on_unload) == "function" then
     end)
 end
 
+-- Pour Infractions : la pose en cours (les passants réagissent tant que « Pee » dure).
+vise.exports.provide("animations.pose", function(): string?
+    return if pose ~= nil then pose.nom else nil
+end)
+
 log("prêt : appui long sur la croix gauche ouvre le menu des animations")
 
 vise.on_tick(function(dt: number)

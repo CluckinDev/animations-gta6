@@ -26,7 +26,7 @@ Move to stop. The back button goes back one level, then closes the list.
 
 ### Linux (PengVIn)
 
-1. Download `animations-1.0.3-pengvin.zip` from the **Releases** page.
+1. Download `animations-1.0.5-pengvin.zip` from the **Releases** page.
 2. Extract the `animations` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Animations in PengVIn, then restart the game.
 
@@ -34,7 +34,7 @@ Move to stop. The back button goes back one level, then closes the list.
 
 **Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
 
-1. Download `animations-1.0.3-vise-scripts.zip` from the **Releases** page.
+1. Download `animations-1.0.5-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.
