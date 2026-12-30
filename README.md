@@ -6,7 +6,13 @@ A single-player mod for GTA VI on PC.
 
 <!-- Screenshots go here -->
 
-Hold **D-pad left** on foot to open the list, pick a category, then a pose. The pose plays with the game's own way in and out.
+On foot, open the list, pick a category, then a pose. The pose plays with the game's own way in and out.
+
+| | Open the list |
+|---|---|
+| PlayStation controller | Hold **Circle**, then press **D-pad left** |
+| Xbox controller | Hold **B**, then press **D-pad left** |
+| Keyboard (Windows and Linux) | Hold **Ctrl**, then press **Left arrow** |
 
 Move to stop. The back button goes back one level, then closes the list.
 
@@ -14,7 +20,13 @@ Move to stop. The back button goes back one level, then closes the list.
 
 - **Sit**, **Lie down**, **Dance**, **Workout**, **Activities**, plus **Together** for poses with someone else and **Nearby spot** to use a place close to you.
 - Some poses only exist for one of the two characters: the list shows those your character can do.
-- A short press on D-pad left still does what the game wants it to do.
+- **The keyboard shortcut can be changed** in one small file. See [Change the keyboard shortcut](#change-the-keyboard-shortcut).
+
+## New in 1.3.0
+
+- **New controller shortcut: Circle / B + D-pad left.** Earlier versions used a long press on D-pad left, but the game already uses that button for the radio and the headphones. D-pad left on its own is now left to the game, and so is Circle / B on its own.
+- **Keyboard support**, with a file to choose your own keys.
+- The list no longer opens over the phone, a shop, the pause menu or a ladder.
 
 ## Requirements
 
@@ -26,7 +38,7 @@ Move to stop. The back button goes back one level, then closes the list.
 
 ### Linux (PengVIn)
 
-1. Download `animations-1.0.5-pengvin.zip` from the **Releases** page.
+1. Download `animations-1.3.0-pengvin.zip` from the **Releases** page.
 2. Extract the `animations` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Animations in PengVIn, then restart the game.
 
@@ -34,7 +46,7 @@ Move to stop. The back button goes back one level, then closes the list.
 
 **Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
 
-1. Download `animations-1.0.5-vise-scripts.zip` from the **Releases** page.
+1. Download `animations-1.3.0-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.
@@ -43,11 +55,26 @@ If you try it, please open an issue to say how it went.
 
 Settings are at the top of the scripts. The names and comments in the code are in French.
 
-- `animations/scripts/animations.luau`: `CATEGORIES` holds the list of poses; `APPUI_LONG` is how long to hold the button (0.5 s).
+- `animations.luau`: `CATEGORIES` holds the list of poses.
 
-## Known limits
+## Change the keyboard shortcut
 
-- Controller only for opening the list.
+1. Open `animations_keys.luau` with Notepad or any text editor.
+   - Windows: `scripts/lib/animations_keys.luau`
+   - Linux: `animations/scripts/lib/animations_keys.luau`
+2. Change the names between the quotes:
+
+   ```lua
+   return {
+       HOLD = "CTRL",
+       PRESS = "LEFT",
+   }
+   ```
+
+   For a single key, leave the first one empty: `HOLD = ""`, `PRESS = "K"`. The names you can use are listed in the file.
+3. Save, then restart the game.
+
+Keep a copy of this file when you update the mod. The controller shortcut is not in this file.
 
 ## Build from source
 

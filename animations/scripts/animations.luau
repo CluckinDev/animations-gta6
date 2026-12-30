@@ -1,7 +1,7 @@
 --!strict
--- Animations : croix gauche de la manette, à pied, ouvre la liste native du jeu (celle d'un frigo ou d'un placard) avec les poses
+-- Animations : Rond + croix gauche (B + croix gauche ; au clavier, voir lib/animations_keys.luau), à pied, ouvre la liste native du jeu (celle d'un frigo ou d'un placard) avec les poses
 -- choisies, rangées par catégorie. A / Croix joue la pose, B / Rond revient en arrière
--- ou ferme, croix gauche ferme aussi. On sort d'une pose en bougeant (stick gauche, ZQSD/WASD ou flèches).
+-- ou ferme. On sort d'une pose en bougeant (stick gauche, ZQSD/WASD ou flèches).
 --
 -- Les poses sont des « scénarios » du jeu, lancés avec leur entrée (s'asseoir, s'allonger…) quand
 -- le jeu en a une. Codes et noms d'origine : catalogue de Kerosene (MIT, ACDevkit et contributeurs,
@@ -21,6 +21,45 @@ local function appel(nom: string, sig: string, ...: any): (boolean, ...any)
 end
 
 local AUCUN = string.rep("\0", 16)
+
+-- Raccourci clavier, choisi par le joueur dans lib/animations_keys.luau. Fichier abîmé ou nom inconnu : Ctrl + flèche gauche.
+local TOUCHES: { [string]: number } = {
+    CTRL = 0x11, SHIFT = 0x10, ALT = 0x12, TAB = 0x09, SPACE = 0x20, ENTER = 0x0D, BACKSPACE = 0x08, CAPSLOCK = 0x14,
+    LEFT = 0x25, UP = 0x26, RIGHT = 0x27, DOWN = 0x28,
+    INSERT = 0x2D, DELETE = 0x2E, HOME = 0x24, END = 0x23, PAGEUP = 0x21, PAGEDOWN = 0x22,
+}
+for i = 0, 9 do
+    TOUCHES[tostring(i)] = 0x30 + i
+    TOUCHES["NUM" .. i] = 0x60 + i
+end
+for i = 0, 25 do
+    TOUCHES[string.char(65 + i)] = 0x41 + i
+end
+for i = 1, 12 do
+    TOUCHES["F" .. i] = 0x6F + i
+end
+local VK_TENIR: number?, VK_APPUYER = 0x11, 0x25
+do
+    local lu, choix = pcall(function(): any
+        return (require :: any)("animations_keys")
+    end)
+    local tenir, appuyer = "CTRL", "LEFT"
+    if lu and type(choix) == "table" then
+        local function nom(v: any): string
+            return (string.gsub(string.upper(tostring(if v == nil then "" else v)), "[%s_]", ""))
+        end
+        local a, b = nom(choix.HOLD), nom(choix.PRESS)
+        if TOUCHES[b] ~= nil and (a == "" or TOUCHES[a] ~= nil) and a ~= b then
+            tenir, appuyer = a, b
+        else
+            log(string.format("keyboard shortcut not understood (HOLD = %s, PRESS = %s): using CTRL + LEFT", a, b))
+        end
+    else
+        log("animations_keys.luau cannot be read: using CTRL + LEFT")
+    end
+    VK_TENIR, VK_APPUYER = TOUCHES[tenir], TOUCHES[appuyer]
+    log("keyboard shortcut: " .. (if tenir ~= "" then tenir .. " + " else "") .. appuyer)
+end
 -- Déplacement au clavier (AZERTY et QWERTY) : Z Q S D W A et les flèches.
 local VK_BOUGER = { 0x5A, 0x51, 0x53, 0x44, 0x57, 0x41, 0x25, 0x26, 0x27, 0x28 }
 local SEUIL_STICK = 0.5
@@ -103,24 +142,38 @@ local function bouge(): boolean
     return false
 end
 
--- Un menu du jeu est-il ouvert ? Le jeu n'a pas de fonction documentée pour ça : on combine
--- les signes qu'un menu prend la main (jeu en pause, contrôle du joueur retiré, actions de jeu
--- coupées) et on note dans le journal ce que chacun répond, pour garder le bon.
-local function menu_du_jeu(): boolean
-    -- Seul signe fiable trouvé : le jeu en pause. Les boutiques n'en donnent aucun (essais du 19/12 :
-    -- caméra, contrôle du joueur, interaction, actions de menu répondent pareil dedans et dehors).
+-- Un menu du jeu a-t-il la main ? Pause, téléphone, commerce : Rond y sert à revenir en arrière.
+local BARRES, SIGNE_1, SIGNE_2 = 0x1474DFAC0, 0x1461C25E0, 0x1461CB9B0 -- barres du jeu (comme besoins.luau et Prone Restored)
+local function commerce(): boolean
+    local ok, r = pcall(function(): boolean
+        local b = vise.memory.read(BARRES, 0x386)
+        return b ~= nil and buffer.readu32(b, 0) == SIGNE_1 % 4294967296 and buffer.readu32(b, 4) == 1
+            and buffer.readu32(b, 8) == SIGNE_2 % 4294967296 and buffer.readu32(b, 12) == 1 and buffer.readu8(b, 0x385) ~= 0
+    end)
+    return ok and r == true
+end
+local function menu_du_jeu(ped: string): boolean
     local _, pause = appel("MISC::_GET_PAUSE_STATE_FLAGS", "->b")
-    return pause == true
+    local _, effet = appel("0x651F95D81107C58A", "u32->b", 0xF4089660) -- effet d'écran des menus de pause
+    local _, telephone = appel("0x7D0DA88AD501AD08", "h,b->b", ped, false)
+    local _, echelle = appel("0x4972AD4AA69BCBDB", "h->b", ped)
+    return pause == true or effet == true or telephone == true or echelle == true or commerce()
+end
+
+local function vitesse(ped: string): number
+    local ok, v = appel("ENTITY::GET_ENTITY_SPEED", "h->f32", ped)
+    return if ok and type(v) == "number" then v else 0
 end
 
 -- État
 local niveau: string = "ferme" -- "ferme", "categories", "poses" ou "attente"
 local derniere_categorie = 1 -- numéro dans CATEGORIES
 local categories_affichees: { number } = {} -- lignes du menu -> numéros dans CATEGORIES
-local gauche_tenu = 0.0 -- s depuis que la croix gauche est enfoncée (-1 : déjà déclenchée)
-local APPUI_LONG = 0.5 -- s : un appui bref reste aux menus du jeu (boutiques…)
 local pad_note = false
-local CROIX_GAUCHE = vise.joaat("INPUT_GAME_MENU_LEFT")
+local ACCROUPIR = vise.joaat("INPUT_DUCK")
+local gauche_avant = false
+local bloque = 0 -- images pendant lesquelles « s'accroupir » reste caché au jeu, après Rond + croix gauche
+local depuis_liste = 9.0 -- s depuis que la liste est fermée : le Rond qui la ferme ne la rouvre pas
 local pose: Pose? = nil
 local pose_chrono = 0.0
 local duo_chrono = 0.0
@@ -271,7 +324,7 @@ vise.exports.provide("animations.pose", function(): string?
     return if pose ~= nil then pose.nom else nil
 end)
 
-log("prêt : appui long sur la croix gauche ouvre le menu des animations")
+log("prêt : Rond + croix gauche ouvre le menu des animations")
 
 vise.on_tick(function(dt: number)
     local event, row = ListMenu.update()
@@ -280,39 +333,28 @@ vise.on_tick(function(dt: number)
         return
     end
 
-    -- Croix gauche (à pied ; en véhicule elle reste à la radio) : ouvre ou ferme le menu.
-    -- La croix gauche se lit de deux façons : par le jeu (action de menu « gauche », la même
-    -- famille que celle que lit la liste) et par VISE, au cas où l'une manquerait.
-    local ok_jeu, jeu = appel("PAD::IS_CONTROL_PRESSED", "i32,u32->b", 0, CROIX_GAUCHE)
-    local gauche = (ok_jeu and jeu == true) or vise.input.pad_is_down("DPAD_LEFT")
-    -- Appui long seulement : les menus du jeu (boutiques) se naviguent par appuis brefs.
-    local pad = false
-    if not gauche then
-        gauche_tenu = 0
-    elseif gauche_tenu >= 0 then
-        gauche_tenu += dt
-        if gauche_tenu >= APPUI_LONG then
-            pad = true
-            gauche_tenu = -1
+    -- Rond tenu, puis croix gauche, à pied et presque à l'arrêt : le menu. Rond seul reste au jeu (s'accroupir, « Rest »).
+    local clavier = vise.input.is_key_down(VK_APPUYER)
+    local rond = vise.input.pad_is_down("B") or (if VK_TENIR ~= nil then vise.input.is_key_down(VK_TENIR) else clavier)
+    local gauche = vise.input.pad_is_down("DPAD_LEFT") or clavier
+    depuis_liste = if niveau == "ferme" then depuis_liste + dt else 0
+    if rond and gauche and not gauche_avant and depuis_liste > 0.4 and a_pied(ped) and vitesse(ped) <= 3
+        and not menu_du_jeu(ped) then
+        bloque = 10
+        ouvrir_categories()
+    end
+    gauche_avant = gauche
+    -- Sans la suite de l'appui, le jeu ne lance ni son repos, ni l'accroupissement au relâchement.
+    if bloque > 0 then
+        appel("PAD::DISABLE_CONTROL_ACTION", "i32,u32,b->", 0, ACCROUPIR, false)
+        if not rond then
+            bloque -= 1
         end
     end
     if not pad_note then
         pad_note = true
         log(string.format("manette : %s (%s, %s)", tostring(vise.input.pad_name()), vise.input.pad_type(),
             vise.input.pad_backend()))
-    end
-    -- Un menu du jeu est ouvert (boutique de vêtements, concession, pause…) : la croix gauche
-    -- appartient à ce menu, comme pour les actions du jeu. On ne l'utilise pas.
-    if pad and niveau == "ferme" and menu_du_jeu() then
-        pad = false
-    end
-    if pad then
-        if niveau ~= "ferme" then
-            a_ouvrir = nil
-            fermer()
-        elseif a_pied(ped) then
-            ouvrir_categories()
-        end
     end
 
     -- Choix dans la liste.
