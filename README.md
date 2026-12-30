@@ -4,7 +4,11 @@
 
 A single-player mod for GTA VI on PC.
 
-<!-- Screenshots go here -->
+![Sit anywhere](media/1-sit.gif)
+
+![The list](media/2-list.gif)
+
+![On the beach](media/beach.jpg)
 
 On foot, open the list, pick a category, then a pose. The pose plays with the game's own way in and out.
 
