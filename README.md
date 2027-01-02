@@ -40,7 +40,7 @@ Optional: each mod also runs on its own.
 ## Requirements
 
 - GTA VI **1.0.2.1**. Other versions are not supported.
-- [VISE](https://github.com/letilav0/VISE) **0.9.5 or newer**. Developed with a lightly modified 0.9.5. Everything the mod asks of VISE also exists in 1.5.1, the latest version, but it has not been tested with it in the game.
+- [VISE](https://github.com/letilav0/VISE) **0.9.5 or newer**. Developed with a lightly modified 0.9.5. Everything the mod asks of VISE also exists in 1.3.0, the latest version, but it has not been tested with it in the game.
 - Linux with **PengVIn**. For Windows, see below.
 
 ## Install
