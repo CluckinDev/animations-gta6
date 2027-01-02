@@ -1,5 +1,5 @@
 name = "Animations"
-version = "1.3.0"
+version = "1.5.1"
 author = "CluckinDev"
 description = "A list of poses and activities, sorted by category."
 library = "libanimations.so"

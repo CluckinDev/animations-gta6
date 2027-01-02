@@ -26,31 +26,36 @@ Move to stop. The back button goes back one level, then closes the list.
 - Some poses only exist for one of the two characters: the list shows those your character can do.
 - **The keyboard shortcut can be changed** in one small file. See [Change the keyboard shortcut](#change-the-keyboard-shortcut).
 
-## New in 1.3.0
+## Works with
 
-- **New controller shortcut: Circle / B + D-pad left.** Earlier versions used a long press on D-pad left, but the game already uses that button for the radio and the headphones. D-pad left on its own is now left to the game, and so is Circle / B on its own.
-- **Keyboard support**, with a file to choose your own keys.
-- The list no longer opens over the phone, a shop, the pause menu or a ladder.
+Optional: each mod also runs on its own.
+
+- [Infractions](https://github.com/CluckinDev/infractions-gta6): an officer who sees the **Pee** pose can fine you.
+- [Undercover](https://github.com/CluckinDev/undercover-gta6): **Nearby spot** helps you blend in while disguised.
+
+## New in 1.5.1
+
+- **Workouts count.** Hold an exercise for a minute (a minute and a half for Stretch) and it counts as a training session in the game's own Fitness, strength or cardio, once a day for each. Linux only.
 
 ## Requirements
 
 - GTA VI **1.0.2.1**. Other versions are not supported.
-- [VISE](https://github.com/letilav0/VISE). Developed with a lightly modified 0.9.5, and not tested yet with the standard version.
+- [VISE](https://github.com/letilav0/VISE) **0.9.5 or newer**. Developed with a lightly modified 0.9.5. Everything the mod asks of VISE also exists in 1.5.1, the latest version, but it has not been tested with it in the game.
 - Linux with **PengVIn**. For Windows, see below.
 
 ## Install
 
 ### Linux (PengVIn)
 
-1. Download `animations-1.3.0-pengvin.zip` from the **Releases** page.
+1. Download `animations-1.5.1-pengvin.zip` from the **Releases** page.
 2. Extract the `animations` folder into PengVIn's `mods` folder, usually `~/.local/share/PengVIn/mods`.
 3. Turn on VISE and Animations in PengVIn, then restart the game.
 
 ### Windows
 
-**Experimental: not tested yet.** The mod is made of VISE scripts only, and VISE runs on Windows, so it should work.
+**Experimental: not tested yet.** Almost everything is made of VISE scripts, and VISE runs on Windows, so it should work. Only the small Linux module is missing: without it, workouts do not count as training.
 
-1. Download `animations-1.3.0-vise-scripts.zip` from the **Releases** page.
+1. Download `animations-1.5.1-vise-scripts.zip` from the **Releases** page.
 2. Extract it into the folder that already holds VISE's `scripts` folder, and let the folders merge.
 
 If you try it, please open an issue to say how it went.

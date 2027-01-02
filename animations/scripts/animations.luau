@@ -11,6 +11,8 @@
 local ListMenu = require("list_menu_helpers")
 local Textes = require("textes_menu")
 local Duo = require("duo")
+local Passager = require("passager")
+local Sport = require("sport")
 
 local function log(m: string)
     vise.log("animations: " .. m)
@@ -66,11 +68,15 @@ local SEUIL_STICK = 0.5
 
 -- homme / dame : le jeu n'a cette animation que pour un homme / une femme (ligne masquée pour l'autre) ;
 -- femme : autre code à utiliser quand le personnage est une femme.
-type Pose = { nom: string, code: number, proche: string?, homme: boolean?, dame: boolean?, femme: number? }
-type Categorie = { nom: string, poses: { Pose }, direct: Pose?, duo: boolean? }
+type Pose = { nom: string, code: number, proche: string?, homme: boolean?, dame: boolean?, femme: number?, sport: string?, duree: number? }
+-- sport : tenue `duree` secondes (60 sinon), la pose compte comme une séance de cette sorte (lib/sport.luau).
+type Categorie = { nom: string, poses: { Pose }, direct: Pose?, duo: boolean?, passager: { Passager.Geste }? }
 
 -- Ordre et noms du menu (le jeu affiche les lignes en capitales).
 local CATEGORIES: { Categorie } = {
+    -- Seulement assis sur un siège de passager (lib/passager.luau) ; les autres catégories n'apparaissent alors pas.
+    { nom = "Mood", poses = {}, passager = Passager.HUMEUR },
+    { nom = "Signs", poses = {}, passager = Passager.SIGNES },
     -- Seulement quand Jason et Lucia sont ensemble (lib/duo.luau).
     { nom = "Together", poses = {}, duo = true },
     { nom = "Sit", poses = {
@@ -91,11 +97,11 @@ local CATEGORIES: { Categorie } = {
         { nom = "Twerk", code = 0xF9532E23, dame = true },
     } },
     { nom = "Workout", poses = {
-        { nom = "Sit-ups", code = 0x30CF8238 },
-        { nom = "Bicycle crunches", code = 0xCA0D442A, homme = true },
-        { nom = "Hip thrusts", code = 0x3E3AA593, dame = true },
-        { nom = "Burpees", code = 0x281E9F1E, homme = true },
-        { nom = "Stretch", code = 0xD9FB3C93, femme = 0x65591ABB },
+        { nom = "Sit-ups", code = 0x30CF8238, sport = "strength" },
+        { nom = "Bicycle crunches", code = 0xCA0D442A, homme = true, sport = "strength" },
+        { nom = "Hip thrusts", code = 0x3E3AA593, dame = true, sport = "strength" },
+        { nom = "Burpees", code = 0x281E9F1E, homme = true, sport = "cardio" },
+        { nom = "Stretch", code = 0xD9FB3C93, femme = 0x65591ABB, sport = "cardio", duree = 90 },
     } },
     { nom = "Activities", poses = {
         { nom = "Cheer", code = 0x739EC644 },
@@ -220,8 +226,9 @@ local function ouvrir_categories()
         ensemble, raison = autre ~= nil, r
     end
     categories_affichees = {}
+    local assis = false -- 2/1/2027 : pas d'animations en voiture
     for i, c in CATEGORIES do
-        if ensemble or not c.duo then
+        if (c.passager ~= nil) == assis and (ensemble or not c.duo) then
             table.insert(categories_affichees, i)
             table.insert(lignes, Textes.ligne(c.nom))
         end
@@ -249,6 +256,9 @@ local function ouvrir_poses(i: number)
         for _, d in Duo.POSES do
             table.insert(lignes, Textes.ligne(d.nom))
         end
+    end
+    for _, g in CATEGORIES[i].passager or {} do
+        table.insert(lignes, Textes.ligne(g.nom))
     end
     for _, p in CATEGORIES[i].poses do
         if not ((femme and p.homme) or (not femme and p.dame)) then
@@ -301,6 +311,7 @@ local function jouer(ped: string, p: Pose)
         return
     end
     pose, pose_chrono = p, 0
+    Sport.commencer()
     log("joue « " .. p.nom .. " »")
     -- Uriner en public est une infraction pour le mod Police (s'il est chargé).
     if p.nom == "Pee" and vise.exports.has("police.infraction") then
@@ -315,6 +326,7 @@ if type(vise.on_unload) == "function" then
         if ped ~= nil then
             pcall(Duo.arreter, ped, "script rechargé")
         end
+        pcall(Passager.ranger)
         pcall(Textes.rendre)
     end)
 end
@@ -338,7 +350,7 @@ vise.on_tick(function(dt: number)
     local rond = vise.input.pad_is_down("B") or (if VK_TENIR ~= nil then vise.input.is_key_down(VK_TENIR) else clavier)
     local gauche = vise.input.pad_is_down("DPAD_LEFT") or clavier
     depuis_liste = if niveau == "ferme" then depuis_liste + dt else 0
-    if rond and gauche and not gauche_avant and depuis_liste > 0.4 and a_pied(ped) and vitesse(ped) <= 3
+    if rond and gauche and not gauche_avant and depuis_liste > 0.4 and (a_pied(ped) and vitesse(ped) <= 3)
         and not menu_du_jeu(ped) then
         bloque = 10
         ouvrir_categories()
@@ -373,7 +385,12 @@ vise.on_tick(function(dt: number)
         elseif niveau == "poses" then
             local choix = poses_affichees[row]
             niveau = "ferme"
-            if CATEGORIES[sous_menu].duo then
+            local gestes = CATEGORIES[sous_menu].passager
+            if gestes ~= nil then
+                if gestes[row] ~= nil then
+                    Passager.demander(gestes[row], est_femme(ped))
+                end
+            elseif CATEGORIES[sous_menu].duo then
                 local d = Duo.POSES[row]
                 if d ~= nil then
                     pose, duo_chrono = nil, 0
@@ -408,6 +425,8 @@ vise.on_tick(function(dt: number)
         niveau = "ferme"
     end
 
+    Passager.suivre(dt, ped)
+
     -- Pose à deux : bouger libère les deux.
     if Duo.active() then
         duo_chrono += dt
@@ -425,6 +444,12 @@ vise.on_tick(function(dt: number)
         return
     end
     pose_chrono += dt
+    if p.sport ~= nil and pose_chrono > 2 and not menu_du_jeu(ped) and niveau == "ferme" then
+        local ok, active = appel("PED::IS_PED_USING_ANY_SCENARIO", "h->b", ped)
+        if ok and active == true then
+            Sport.suivre(dt, p.sport, p.duree or 60, est_femme(ped))
+        end
+    end
     if niveau == "ferme" and pose_chrono > 0.6 and bouge() then
         -- Sortie normale du scénario (le personnage se relève), puis la tâche est relâchée sans
         -- être coupée net.
